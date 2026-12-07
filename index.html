@@ -46,6 +46,7 @@ button,input,select{font:inherit;color:inherit}button{cursor:pointer}button:disa
   <div><h1>Armurerie</h1><p id="sub">Builds d'armes pour Escape from Tarkov · chargement des données tarkov.dev…</p><p id="dst" class="k" hidden aria-live="polite"></p></div>
   <div class="ctl">
     <button type="button" class="btn" id="dsk" hidden></button>
+    <button type="button" class="btn" id="pfb">Mon profil</button>
     <div class="seg" role="group" aria-label="Mode de jeu pour les prix"><button type="button" data-mode="pvp" aria-pressed="true">PvP</button><button type="button" data-mode="pve" aria-pressed="false">PvE</button></div>
     <select id="src" class="btn" aria-label="Source des prix"><option value="best">Prix le moins cher</option><option value="flea">Prix flea (moy. 24 h)</option><option value="trader">Prix marchands</option></select>
   </div>
@@ -68,6 +69,8 @@ button,input,select{font:inherit;color:inherit}button{cursor:pointer}button:disa
 .ch{grid-column:2;font-size:13px;color:var(--mut);display:flex;flex-wrap:wrap;gap:0 12px}
 .empty .pick{background:transparent;border-style:dashed}.empty .nm{color:var(--mut);font-weight:400}
 .need .pick{border-color:var(--warn)}.clash .pick{border-color:var(--bad)}
+.fold{flex:none;width:26px;border:0;background:none;color:var(--mut);font-size:15px;padding:0;border-radius:4px}button.fold:hover{color:var(--acc)}
+.save{margin-bottom:12px}
 .rm{flex:none;width:44px;border:1px solid var(--ln);background:var(--p2);border-radius:4px;font-size:20px;color:var(--mut)}
 .rm:hover{color:var(--bad);border-color:var(--bad)}
 .th{display:flex;align-items:center;justify-content:center;width:64px;height:44px;border-radius:3px;background:#2a2b23;overflow:hidden}
@@ -82,7 +85,7 @@ button,input,select{font:inherit;color:inherit}button{cursor:pointer}button:disa
 <main class="wrap">
   <section aria-label="Atelier">
     <div class="gun">
-      <div><div class="k" id="gcat">—</div><h2 id="gname">Chargement…</h2><div class="k" id="gcal"></div></div>
+      <div><div class="k" id="gcat">—</div><h2 id="gname">Chargement…</h2><div class="k" id="gcal"></div><div class="k bad" id="gacc" hidden></div></div>
       <button type="button" class="btn" id="chg">Changer d'arme</button>
       <div id="gimg" class="gimg" hidden></div>
     </div>
@@ -91,7 +94,14 @@ button,input,select{font:inherit;color:inherit}button{cursor:pointer}button:disa
       <button type="button" class="btn" id="optR" title="Remplit l'arme avec les pièces achetables qui réduisent le plus le recul sans sacrifier l'ergonomie (le chargeur actuel est gardé)">Recul minimum</button>
       <button type="button" class="btn" id="optE" title="Remplit l'arme avec les pièces achetables qui donnent le plus d'ergonomie (le chargeur actuel est gardé)">Ergo maximum</button>
       <button type="button" class="btn" id="undo" disabled>Annuler</button>
+      <label class="chk"><input type="checkbox" id="hideE"> Masquer les emplacements vides</label>
     </div>
+    <form id="saveF" class="card save" autocomplete="off">
+      <label class="k" for="bname">Nom du build</label>
+      <div class="row"><input id="bname" maxlength="60" placeholder="Mon build"><button class="btn pri" id="bsave">Sauvegarder</button></div>
+      <div class="row"><button type="button" class="btn" id="bnew" hidden>Enregistrer une copie</button><button type="button" class="btn" id="bcopy">Copier le code</button><button type="button" class="btn" id="bimp">Importer un code</button></div>
+      <div class="row" id="impRow" hidden><input id="code" placeholder="Colle un code TKB1:…" aria-label="Code de build"><button type="button" class="btn" id="impGo">Charger</button></div>
+    </form>
     <div id="tree" class="tree"><p class="mut" id="load">Chargement des données…</p></div>
   </section>
 
@@ -135,12 +145,6 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;c
       <details><summary>Détail des pièces et où les trouver</summary><div id="parts"></div></details></div>
     <div class="card" id="prq" hidden></div>
     <div id="warn" style="display:grid;gap:8px"></div>
-    <form id="saveF" class="card save" autocomplete="off">
-      <label class="k" for="bname">Nom du build</label>
-      <div class="row"><input id="bname" maxlength="60" placeholder="Mon build"><button class="btn pri" id="bsave">Sauvegarder</button></div>
-      <div class="row"><button type="button" class="btn" id="bnew" hidden>Enregistrer une copie</button><button type="button" class="btn" id="bcopy">Copier le code</button><button type="button" class="btn" id="bimp">Importer un code</button></div>
-      <div class="row" id="impRow" hidden><input id="code" placeholder="Colle un code TKB1:…" aria-label="Code de build"><button type="button" class="btn" id="impGo">Charger</button></div>
-    </form>
     <p class="k" style="margin:0">Écarts et repères ▮ comparés au preset par défaut de l'arme. Précision en MOA = canon + arme, hors modificateurs (même calcul que tarkov.dev). Coût = arme vendue avec son preset par défaut + pièces ajoutées.</p>
   </aside>
 </main>
@@ -187,7 +191,14 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--acc)}
 .opt.on{box-shadow:inset 3px 0 0 var(--acc);background:#1c1d17}
 .opt .pr{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 .opt .sub{font-size:13px;color:var(--mut);grid-column:1/-1;display:flex;flex-wrap:wrap;gap:0 12px}
-.opt.wi{grid-template-columns:64px minmax(0,1fr) auto}.opt.wi .th{grid-row:1/3}.opt.wi .sub{grid-column:2/-1}
+.opt.wi{grid-template-columns:64px minmax(0,1fr) auto}.opt.wi .th{grid-row:1/4}.opt.wi .sub,.opt.wi .pvl{grid-column:2/-1}
+.opt .pvl{grid-column:1/-1;font-size:13px;color:var(--mut)}.opt .pvl b{color:var(--ink);font-weight:600}
+.opt.na{opacity:.5}.opt.na:hover{opacity:.8}
+#pf{position:fixed;inset:0;background:rgba(6,6,4,.75);display:flex;align-items:flex-start;justify-content:center;padding:4vh 10px;z-index:20}
+.pfb{padding:14px 16px 18px;display:grid;gap:12px;overflow:auto}
+.pfg{display:grid;gap:4px;font-size:14px}.pfg input{min-height:44px;padding:0 12px;background:var(--bg);border:1px solid var(--ln);border-radius:4px;font-size:16px;max-width:16em}
+.pfll{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}.pfll label{display:grid;gap:4px;font-size:14px}
+.chk{display:inline-flex;align-items:center;gap:8px;min-height:44px;font-size:14px;color:var(--mut);cursor:pointer}.chk input{width:20px;height:20px;accent-color:var(--acc)}
 .tag{font-size:12px;padding:0 6px;border-radius:3px;border:1px solid currentColor}
 #dock{display:none}
 @media(max-width:900px){#dock{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:10;gap:10px;justify-content:space-around;padding:10px 12px;background:#181913f2;border-top:1px solid var(--ln);font-size:14px}#dock b{font-family:var(--hd);font-size:20px}body{padding-bottom:64px}}
@@ -199,6 +210,19 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--acc)}
     <header><div><h3 id="ovT">Choisir</h3><div class="k" id="ocount"></div></div><button type="button" class="btn" id="ovX" aria-label="Fermer">Fermer</button></header>
     <div class="dtools"><input id="q" type="search" placeholder="Rechercher…" aria-label="Rechercher"><select id="cat" class="btn" aria-label="Catégorie d'arme" hidden></select><select id="sort" class="btn" aria-label="Trier par"></select></div>
     <div class="olist" id="olist"></div>
+  </div>
+</div>
+<div id="pf" hidden>
+  <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="pfT">
+    <header><div><h3 id="pfT">Mon profil</h3><div class="k">Grise ce que tu ne peux pas encore acheter, et l'optimiseur s'y limite.</div></div><button type="button" class="btn" id="pfX">Fermer</button></header>
+    <div class="pfb" id="pfBody">
+      <label class="chk"><input type="checkbox" id="pfOn"> Filtrer selon mon profil</label>
+      <div class="pfg"><label for="pfLvl">Niveau de joueur</label><input id="pfLvl" type="number" min="1" max="79" inputmode="numeric"></div>
+      <div class="pfg"><label for="pfBud">Budget max du build, arme comprise (pour l'optimiseur)</label><input id="pfBud" type="number" min="0" step="10000" inputmode="numeric" placeholder="Sans limite"></div>
+      <label class="chk"><input type="checkbox" id="pfQ"> J'ai fait les quêtes qui débloquent des offres chez les marchands</label>
+      <div class="k">Niveau de fidélité chez chaque marchand</div>
+      <div class="pfll" id="pfLL"></div>
+    </div>
   </div>
 </div>
 <div id="dock" aria-hidden="true"></div>
@@ -249,6 +273,7 @@ function prep(d) {
 }
 
 function priceOf(x) {
+  if (x && pfOn()) { const a = access(x), c = (S.src === 'flea' ? [a.fl] : S.src === 'trader' ? [a.tr] : [a.tr, a.fl]).filter(Boolean).sort((u, v) => u.v - v.v); return c[0] || null; }
   const p = x && x.p[S.mode === 'pve' ? 1 : 0]; if (!p) return null;
   const [avg, low, tr, ti, tl, q] = p, flea = x.nf ? 0 : (avg || low);
   let v = 0, src = '';
@@ -264,6 +289,18 @@ const trn = i => (D.traders && D.traders[i]) || 'Marchand';
 const tsk = i => (D.tasks && D.tasks[i]) || null;
 const easyOffer = x => [...((x.src && x.src.tr) || [])].sort((a, b) => (a[5] >= 0) - (b[5] >= 0) || (a[7] ? 1 : 0) - (b[7] ? 1 : 0) || a[1] - b[1] || a[2] - b[2])[0] || null;
 const fleaLv = x => Math.max(x.fl || 0, D.fleaMin || 15);
+const PF = Object.assign({ on: false, lvl: 15, ll: {}, quests: false, budget: 0 }, LS.get('tkb-pf', {}));
+const PF_TR = ['Prapor', 'Therapist', 'Skier', 'Peacekeeper', 'Mechanic', 'Ragman', 'Jaeger', 'Ref'];
+const pfOn = () => !!(PF.on && D && hasSrc());
+const llOf = name => +PF.ll[name] || 1;
+function access(x) {
+  let tr = null;
+  for (const o of (x.src && x.src.tr) || []) { if (o[7] || !o[2] || o[1] > llOf(trn(o[0])) || (o[5] >= 0 && !PF.quests)) continue; if (!tr || o[2] < tr.v) tr = { v: o[2], who: trn(o[0]) + ' LL' + o[1] }; }
+  const fp = x.p[S.mode === 'pve' ? 1 : 0], fv = !x.nf && PF.lvl >= fleaLv(x) && fp ? (fp[0] || fp[1]) : 0;
+  const fl = fv ? { v: fv, who: 'Flea' } : null;
+  const bt = !tr && !fl && ((x.src && x.src.bt) || []).some(o => o[1] <= llOf(trn(o[0])) && (o[2] < 0 || PF.quests));
+  return { ok: !!(tr || fl || bt), tr, fl, bt };
+}
 function whereShort(x) {
   if (!hasSrc()) return '';
   const s = x.src || {}, o = [], b = easyOffer(x);
@@ -297,10 +334,10 @@ function renderPrereq(s) {
   }
   const lv = (t, l) => { const r = ((D.trLv && D.trLv[t]) || []).find(z => z[0] === l); return r && l > 1 ? ` <span class="k">niveau ${r[1]}${r[2] ? ', réputation ' + nf(r[2], 2) : ''}${r[3] ? ', ' + rub(r[3]) + ' dépensés' : ''}</span>` : ''; };
   const row = (lb, html) => `<div class="pq"><span class="k">${lb}</span><span>${html}</span></div>`;
-  const rows = [row('Chez les marchands', tr.size ? [...tr].sort((a, b) => b[1] - a[1]).map(([t, l]) => `<span class="pt"><b>${esc(trn(t))} LL${l}</b>${lv(t, l)}</span>`).join('') : '—')];
+  const rows = [row('Chez les marchands', tr.size ? [...tr].sort((a, b) => b[1] - a[1]).map(([t, l]) => `<span class="pt"><b>${esc(trn(t))} LL${l}</b>${pfOn() ? (llOf(trn(t)) >= l ? ' <span class="good">✓</span>' : ` <span class="bad">(tu es LL${llOf(trn(t))})</span>`) : ''}${lv(t, l)}</span>`).join('') : '—')];
   if (qs.size) rows.push(row('Quêtes à terminer', [...qs].map(([i, m]) => { const t = tsk(i) || ['Quête', -1, 0, '']; return `<span class="pt">${t[3] ? `<a href="${esc(t[3])}" target="_blank" rel="noopener">${esc(t[0])}</a>` : esc(t[0])} <span class="k">${t[1] >= 0 ? esc(trn(t[1])) + ', ' : ''}${t[2] ? 'niveau ' + t[2] + ', ' : ''}pour ${esc(m.s)}</span></span>`; }).join('')));
   if (other.length) rows.push(row('Pas chez les marchands', other.map(m => `<span class="pt">${esc(m.s)} <span class="k">${esc(whereShort(m))}</span></span>`).join('')));
-  rows.push(row('Au flea', `dès le niveau ${fl}${noFl.length ? `<span class="pt bad">hors flea : ${esc(noFl.map(m => m.s).join(', '))}</span>` : ''}`));
+  rows.push(row('Au flea', `dès le niveau ${fl}${pfOn() ? (PF.lvl >= fl ? ' <span class="good">✓</span>' : ` <span class="bad">(tu es niveau ${PF.lvl})</span>`) : ''}${noFl.length ? `<span class="pt bad">hors flea : ${esc(noFl.map(m => m.s).join(', '))}</span>` : ''}`));
   el.hidden = false; el.innerHTML = '<span class="k">Prérequis pour se procurer tout le build</span>' + rows.join('');
 }
 const defPreset = g => { const a = PRE.get(g.ix) || []; return a.find(p => p.i === g.dp) || a.find(p => p.d) || null; };
@@ -340,9 +377,9 @@ function stats(t, g) {
 }
 function REF(g) { if (!REFC.has(g.ix)) { const p = defPreset(g); REFC.set(g.ix, stats(p ? placePreset(g, p.it) : { s: {} }, g)); } return REFC.get(g.ix); }
 
-function parentInfo(path) { let n = B.t, it = B.g; for (const k of path.slice(0, -1)) { n = n && n.s[k]; it = n && BYID.get(n.id); } const key = path[path.length - 1]; return { node: n, item: it, key, slot: it && it.slots.find(s => s.key === key) }; }
-function setMod(path, ix) {
-  const { node, key } = parentInfo(path); if (!node) return;
+function parentInfo(path, tree) { let n = tree || B.t, it = B.g; for (const k of path.slice(0, -1)) { n = n && n.s[k]; it = n && BYID.get(n.id); } const key = path[path.length - 1]; return { node: n, item: it, key, slot: it && it.slots.find(s => s.key === key) }; }
+function setMod(path, ix, tree) {
+  const { node, key } = parentInfo(path, tree); if (!node) return;
   if (ix == null) { delete node.s[key]; return; }
   const it = IT[ix], old = node.s[key], nn = { id: it.i, s: {} };
   if (old) for (const sl of it.slots) { const ch = old.s[sl.key], ci = ch && BYID.get(ch.id); if (ci && sl.set.has(ci.ix)) nn.s[sl.key] = ch; }
@@ -367,37 +404,49 @@ function clearConflicts(path) {
 const pushHist = () => { HIST.push(JSON.stringify(B.t)); if (HIST.length > 60) HIST.shift(); B.pid = null; };
 
 function optimize(kind) {
-  const sc = x => kind === 'r' ? -x.r * 100 + x.e * 0.2 : x.e - x.r * 20;
-  const memo = new Map(), buy = new Map();
-  const canBuy = ix => { if (!buy.has(ix)) buy.set(ix, !!priceOf(IT[ix])); return buy.get(ix); };
+  const buy = new Map(), pr = new Map(), dpr = defPreset(B.g), incl = new Set(dpr ? dpr.it : []);
+  const budget = pfOn() && PF.budget > 0 ? PF.budget : 0;
+  const cost = ix => { if (!pr.has(ix)) { const p = priceOf(IT[ix]); pr.set(ix, p ? p.v : 0); } return pr.get(ix); };
+  const canBuy = ix => { if (!buy.has(ix)) buy.set(ix, (pfOn() ? access(IT[ix]).ok : !!priceOf(IT[ix])) && (!budget || incl.has(ix) || cost(ix) > 0)); return buy.get(ix); };
   const pool = sl => { const l = sl.list.filter(canBuy); return l.length || !sl.req ? l : sl.list; };
-  const pickBest = sl => { let b = null; for (const c of pool(sl)) { const r = best(c); if (!b || r.v > b.r.v) b = { c, r }; } return b; };
-  const best = ix => {
-    if (memo.has(ix)) return memo.get(ix);
-    const x = IT[ix], res = { v: sc(x), s: {} }; memo.set(ix, res);
-    for (const sl of x.slots) { if (sl.key.startsWith('mod_magazine')) continue; const b = pickBest(sl); if (b && (sl.req || b.r.v > 1e-6)) { res.v += b.r.v; res.s[sl.key] = b; } }
-    return res;
+  const run = lam => {
+    const sc = x => (kind === 'r' ? -x.r * 100 + x.e * 0.2 : x.e - x.r * 20) - (lam && !incl.has(x.ix) ? lam * cost(x.ix) / 1000 : 0);
+    const memo = new Map();
+    const pickBest = sl => { let b = null; for (const c of pool(sl)) { const r = best(c); if (!b || r.v > b.r.v) b = { c, r }; } return b; };
+    const best = ix => {
+      if (memo.has(ix)) return memo.get(ix);
+      const x = IT[ix], res = { v: sc(x), s: {} }; memo.set(ix, res);
+      for (const sl of x.slots) { if (sl.key.startsWith('mod_magazine')) continue; const b = pickBest(sl); if (b && (sl.req || b.r.v > 1e-6)) { res.v += b.r.v; res.s[sl.key] = b; } }
+      return res;
+    };
+    const chosen = new Set();
+    const okWith = ix => !IT[ix].cf.some(c => chosen.has(c)) && ![...chosen].some(c => IT[c].cf.includes(ix));
+    const choose = sl => {
+      const cands = pool(sl).map(c => ({ c, r: best(c) })).sort((a, b) => b.r.v - a.r.v);
+      const top = cands.find(o => okWith(o.c)) || (sl.req ? cands[0] : null);
+      return top && (sl.req || top.r.v > 1e-6) ? top : null;
+    };
+    const fill = (n, x, d) => {
+      const order = x.slots.filter(sl => !sl.key.startsWith('mod_magazine')).map(sl => ({ sl, v: (pickBest(sl) || { r: { v: 0 } }).r.v })).sort((a, b) => b.v - a.v);
+      for (const { sl } of order) { const c = choose(sl); if (!c) continue; chosen.add(c.c); const ch = { id: IT[c.c].i, s: {} }; n.s[sl.key] = ch; if (d < 14) fill(ch, IT[c.c], d + 1); }
+    };
+    const root = { s: {} };
+    for (const sl of B.g.slots) if (sl.key.startsWith('mod_magazine')) {
+      const cur = B.t.s[sl.key], dm = dpr && dpr.it.find(ix => sl.set.has(ix));
+      if (cur) root.s[sl.key] = JSON.parse(JSON.stringify(cur)); else if (dm != null) root.s[sl.key] = { id: IT[dm].i, s: {} };
+      const mi = root.s[sl.key] && BYID.get(root.s[sl.key].id); if (mi) chosen.add(mi.ix);
+    }
+    fill(root, B.g, 0);
+    const sorted = {}; for (const sl of B.g.slots) if (root.s[sl.key]) sorted[sl.key] = root.s[sl.key];
+    return { s: sorted };
   };
-  const chosen = new Set();
-  const okWith = ix => !IT[ix].cf.some(c => chosen.has(c)) && ![...chosen].some(c => IT[c].cf.includes(ix));
-  const choose = sl => {
-    const cands = pool(sl).map(c => ({ c, r: best(c) })).sort((a, b) => b.r.v - a.r.v);
-    const top = cands.find(o => okWith(o.c)) || (sl.req ? cands[0] : null);
-    return top && (sl.req || top.r.v > 1e-6) ? top : null;
-  };
-  const fill = (n, x, d) => {
-    const order = x.slots.filter(sl => !sl.key.startsWith('mod_magazine')).map(sl => ({ sl, v: (pickBest(sl) || { r: { v: 0 } }).r.v })).sort((a, b) => b.v - a.v);
-    for (const { sl } of order) { const c = choose(sl); if (!c) continue; chosen.add(c.c); const ch = { id: IT[c.c].i, s: {} }; n.s[sl.key] = ch; if (d < 14) fill(ch, IT[c.c], d + 1); }
-  };
-  const root = { s: {} }, dpr = defPreset(B.g);
-  for (const sl of B.g.slots) if (sl.key.startsWith('mod_magazine')) {
-    const cur = B.t.s[sl.key], dm = dpr && dpr.it.find(ix => sl.set.has(ix));
-    if (cur) root.s[sl.key] = JSON.parse(JSON.stringify(cur)); else if (dm != null) root.s[sl.key] = { id: IT[dm].i, s: {} };
-    const mi = root.s[sl.key] && BYID.get(root.s[sl.key].id); if (mi) chosen.add(mi.ix);
-  }
-  fill(root, B.g, 0);
-  const sorted = {}; for (const sl of B.g.slots) if (root.s[sl.key]) sorted[sl.key] = root.s[sl.key];
-  B.t = { s: sorted };
+  const t0 = run(0);
+  if (!budget || stats(t0, B.g).total <= budget) { B.t = t0; return 'ok'; }
+  let lo = 0, hi = 1, best = null;
+  for (let k = 0; k < 6; k++) { const t = run(hi); if (stats(t, B.g).total <= budget) { best = t; break; } lo = hi; hi *= 4; }
+  if (!best) { B.t = run(hi); return 'over'; }
+  for (let i = 0; i < 14; i++) { const mid = (lo + hi) / 2, t = run(mid); if (stats(t, B.g).total <= budget) { best = t; hi = mid; } else lo = mid; }
+  B.t = best; return 'budget';
 }
 
 const chipsOf = x => {
@@ -411,14 +460,21 @@ const chipsOf = x => {
   return o.join('');
 };
 
+const COLL = new Set();
 function renderTree() {
-  const bad = new Set(CUR.conf.flat().map(m => m.ix));
+  const bad = new Set(CUR.conf.flat().map(m => m.ix)), hide = $('#hideE').checked;
+  const incl = new Set(CUR.parts.filter(q => q.inc).map(q => q.m.ix));
+  const count = n => Object.values(n.s).reduce((a, c) => a + 1 + count(c), 0);
   const rec = (n, it, path, d) => it.slots.map(sl => {
-    const p = path.concat(sl.key), ps = esc(p.join('/')), ch = n.s[sl.key], ci = ch && BYID.get(ch.id);
+    const p = path.concat(sl.key), raw = p.join('/'), ps = esc(raw), ch = n.s[sl.key], ci = ch && BYID.get(ch.id);
+    if (!ci && hide && !sl.req) return '';
+    const kids = ci && ci.slots.length, folded = kids && COLL.has(raw), sub = folded ? count(ch) : 0;
     const cls = 'slot' + (d ? '' : ' d0') + (ci ? '' : ' empty') + (sl.req && !ci ? ' need' : '') + (ci && bad.has(ci.ix) ? ' clash' : '');
-    return `<div class="${cls}" style="--d:${d}"><button type="button" class="pick${CAN_IMG ? ' wi' : ''}" data-path="${ps}">${CAN_IMG ? (ci ? thumb([ci.i + '-grid-image', ci.i + '-icon']) : '<span class="th"></span>') : ''}<span class="sl">${esc(sl.label)}${sl.req && !ci ? '<i>requis</i>' : ''}</span><span class="nm">${ci ? esc(ci.n) : 'Vide · choisir une pièce'}</span>${ci ? `<span class="ch">${chipsOf(ci)}</span>` : ''}</button>${ci ? `<button type="button" class="rm" data-rm="${ps}" aria-label="Retirer ${esc(ci.s)}">×</button>` : ''}</div>` + (ci ? rec(ch, ci, p, d + 1) : '');
+    const fold = kids ? `<button type="button" class="fold" data-fold="${ps}" aria-expanded="${folded ? 'false' : 'true'}" aria-label="${folded ? 'Déplier' : 'Replier'} ${esc(sl.label)}">${folded ? '▸' : '▾'}</button>` : '<span class="fold"></span>';
+    const extra = ci ? (pfOn() && !incl.has(ci.ix) && !access(ci).ok ? `<span class="bad">pas accessible (${esc(whereShort(ci))})</span>` : '') + (sub ? `<span>+${sub} pièce${sub > 1 ? 's' : ''} repliée${sub > 1 ? 's' : ''}</span>` : '') : '';
+    return `<div class="${cls}" style="--d:${d}">${fold}<button type="button" class="pick${CAN_IMG ? ' wi' : ''}" data-path="${ps}">${CAN_IMG ? (ci ? thumb([ci.i + '-grid-image', ci.i + '-icon']) : '<span class="th"></span>') : ''}<span class="sl">${esc(sl.label)}${sl.req && !ci ? '<i>requis</i>' : ''}</span><span class="nm">${ci ? esc(ci.n) : 'Vide · choisir une pièce'}</span>${ci ? `<span class="ch">${chipsOf(ci)}${extra}</span>` : ''}</button>${ci ? `<button type="button" class="rm" data-rm="${ps}" aria-label="Retirer ${esc(ci.s)}">×</button>` : ''}</div>` + (ci && !folded ? rec(ch, ci, p, d + 1) : '');
   }).join('');
-  $('#tree').innerHTML = rec(B.t, B.g, [], 0);
+  $('#tree').innerHTML = rec(B.t, B.g, [], 0) || '<p class="mut">Aucune pièce montée. Décoche « Masquer les emplacements vides » pour en ajouter.</p>';
 }
 
 const dl = (d, lower, dec = 0) => Math.abs(d) < (dec ? 0.005 : 0.5) ? '<span class="mut">=</span>' : `<span class="${(d < 0) === lower ? 'good' : 'bad'}">${sg(d, dec)}</span>`;
@@ -458,6 +514,7 @@ function renderSheet() {
 function syncSave() { $('#bname').value = B.name || ''; $('#bsave').textContent = B.saved ? 'Mettre à jour' : 'Sauvegarder'; $('#bnew').hidden = !B.saved; }
 function update() {
   CUR = stats(B.t, B.g); renderTree(); renderSheet(); renderCompare(); renderGimg();
+  const ga = pfOn() && !access(B.g).ok; $('#gacc').hidden = !ga; if (ga) $('#gacc').textContent = 'Pas encore accessible avec ton profil : ' + whereShort(B.g);
   $('#undo').disabled = !HIST.length;
   LS.set('tkb-cur', { g: B.g.i, m: flat(B.t), name: B.name, saved: B.saved });
 }
@@ -506,7 +563,7 @@ function openGuns() {
 function openMods(path) {
   const info = parentInfo(path); if (!info.slot) return;
   OV = { kind: 'mod', path, slot: info.slot }; $('#cat').hidden = true;
-  showOv(info.slot.label + ' · ' + info.item.s, [['r', 'recul'], ['e', 'ergonomie'], ['p', 'prix'], ['w', 'poids'], ['n', 'nom']]);
+  showOv(info.slot.label + ' · ' + info.item.s, [['r', 'recul du build'], ['e', 'ergonomie du build'], ['v', 'recul gagné pour le prix'], ['p', 'prix'], ['w', 'poids'], ['n', 'nom']]);
 }
 const pv = x => { const p = priceOf(x); return p ? p.v : Infinity; };
 function renderOv() {
@@ -514,15 +571,23 @@ function renderOv() {
   const q = norm($('#q').value.trim()), so = $('#sort').value; let L, html = '';
   if (OV.kind === 'gun') {
     L = GUNS.filter(g => (!OV.cat || catName(g) === OV.cat) && (!q || norm(g.n + ' ' + g.s + ' ' + calName(g.cal)).includes(q)));
+    const okG = new Map(L.map(g => [g.ix, !pfOn() || access(g).ok]));
     L.sort(so === 'rv' ? (a, b) => a.rv - b.rv : so === 'e' ? (a, b) => b.e - a.e : so === 'p' ? (a, b) => pv(a) - pv(b) : (a, b) => a.s.localeCompare(b.s, 'fr'));
-    html = L.map(g => { const p = priceOf(g); return `<button type="button" class="opt${CAN_IMG ? ' wi' : ''}${g === B.g ? ' on' : ''}" data-gun="${g.ix}">${thumb([g.dp && g.dp + '-grid-image', g.i + '-grid-image'])}<span><b>${esc(g.s)}</b> <span class="mut">${esc(g.n)}</span></span><span class="pr">${p ? rub(p.v) : 'sans prix'}</span><span class="sub"><span>${esc(catName(g))}</span><span>${esc(calName(g.cal))}</span><span>Ergo ${fE(g.e)}</span><span>Recul ${g.rv} / ${g.rh}</span><span>${nf(g.fr)} coups/min</span>${hasSrc() ? `<span class="wh1">${esc(whereShort(g))}</span>` : ''}</span></button>`; }).join('');
+    if (pfOn()) L.sort((a, b) => okG.get(b.ix) - okG.get(a.ix));
+    html = L.map(g => { const p = priceOf(g); return `<button type="button" class="opt${CAN_IMG ? ' wi' : ''}${g === B.g ? ' on' : ''}${okG.get(g.ix) ? '' : ' na'}" data-gun="${g.ix}">${thumb([g.dp && g.dp + '-grid-image', g.i + '-grid-image'])}<span><b>${esc(g.s)}</b> <span class="mut">${esc(g.n)}</span></span><span class="pr">${p ? rub(p.v) : 'sans prix'}</span><span class="sub"><span>${esc(catName(g))}</span><span>${esc(calName(g.cal))}</span><span>Ergo ${fE(g.e)}</span><span>Recul ${g.rv} / ${g.rh}</span><span>${nf(g.fr)} coups/min</span>${hasSrc() ? `<span class="wh1">${esc(whereShort(g))}</span>` : ''}</span></button>`; }).join('');
   } else {
     const cur = parentInfo(OV.path).node?.s[OV.path[OV.path.length - 1]];
     const mine = subIx(cur), others = modsOf(B.t, B.g).filter(m => !mine.has(m.ix));
     L = OV.slot.list.map(i => IT[i]).filter(x => !q || norm(x.n + ' ' + x.s).includes(q));
-    L.sort(so === 'e' ? (a, b) => b.e - a.e || a.r - b.r : so === 'p' ? (a, b) => pv(a) - pv(b) : so === 'w' ? (a, b) => a.w - b.w : so === 'n' ? (a, b) => a.n.localeCompare(b.n, 'fr') : (a, b) => a.r - b.r || b.e - a.e);
+    const P = new Map(L.map(x => { const t = JSON.parse(JSON.stringify(B.t)); setMod(OV.path, x.ix, t); return [x.ix, stats(t, B.g)]; }));
+    const ok = new Map(L.map(x => [x.ix, !pfOn() || access(x).ok]));
+    const gain = x => { const v = P.get(x.ix), g = CUR.rv - v.rv; return !priceOf(x) ? g - 2e6 : g > 0 ? g / Math.max(1000, v.total - CUR.total) : g - 1e6; };
+    L.sort(so === 'e' ? (a, b) => P.get(b.ix).e - P.get(a.ix).e || P.get(a.ix).rv - P.get(b.ix).rv : so === 'v' ? (a, b) => gain(b) - gain(a) : so === 'p' ? (a, b) => pv(a) - pv(b) : so === 'w' ? (a, b) => a.w - b.w : so === 'n' ? (a, b) => a.n.localeCompare(b.n, 'fr') : (a, b) => P.get(a.ix).rv - P.get(b.ix).rv || P.get(b.ix).e - P.get(a.ix).e);
+    if (pfOn()) L.sort((a, b) => ok.get(b.ix) - ok.get(a.ix));
+    const dc = (d, low) => Math.abs(d) < 0.05 ? 'mut' : (d < 0) === low ? 'good' : 'bad';
+    const pvl = x => { const v = P.get(x.ix), r = v.rv - CUR.rv, e = v.e - CUR.e, c = v.total - CUR.total; return `<span class="pvl">→ <b>Recul ${v.rv}</b> <span class="${dc(r, true)}">${sg(r)}</span> · <b>Ergo ${fE(v.e)}</b> <span class="${dc(e, false)}">${sg(e, dp(e))}</span> · coût <span class="${dc(c, true)}">${sg(c)} ₽</span></span>`; };
     if (cur) html += `<button type="button" class="opt" data-mod="-"><span class="bad">Retirer la pièce de cet emplacement</span></button>`;
-    html += L.map(x => { const cl = others.filter(o => clashes(x, o)).map(o => o.s); return `<button type="button" class="opt${CAN_IMG ? ' wi' : ''}${cur && cur.id === x.i ? ' on' : ''}" data-mod="${x.ix}">${thumb([x.i + '-grid-image', x.i + '-icon'])}<span>${esc(x.n)}</span><span class="pr">${rub(priceOf(x)?.v)}</span><span class="sub">${chipsOf(x).replace(/<span>[^<]*₽<\/span>|<span>sans prix<\/span>/, '')}${x.slots.length ? `<span>${x.slots.length} empl.</span>` : ''}${hasSrc() ? `<span class="wh1">${esc(whereShort(x))}</span>` : x.nf ? '<span class="tag">Hors flea</span>' : ''}${cl.length ? `<span class="tag bad">Remplace ${esc(cl.slice(0, 2).join(', '))}${cl.length > 2 ? '…' : ''} (incompatible)</span>` : ''}</span></button>`; }).join('');
+    html += L.map(x => { const cl = others.filter(o => clashes(x, o)).map(o => o.s); return `<button type="button" class="opt${CAN_IMG ? ' wi' : ''}${cur && cur.id === x.i ? ' on' : ''}${ok.get(x.ix) ? '' : ' na'}" data-mod="${x.ix}">${thumb([x.i + '-grid-image', x.i + '-icon'])}<span>${esc(x.n)}</span><span class="pr">${rub(priceOf(x)?.v)}</span>${pvl(x)}<span class="sub">${ok.get(x.ix) ? '' : '<span class="tag bad">Pas accessible</span>'}${chipsOf(x).replace(/<span>[^<]*₽<\/span>|<span>sans prix<\/span>/, '')}${x.slots.length ? `<span>${x.slots.length} empl.</span>` : ''}${hasSrc() ? `<span class="wh1">${esc(whereShort(x))}</span>` : x.nf ? '<span class="tag">Hors flea</span>' : ''}${cl.length ? `<span class="tag bad">Remplace ${esc(cl.slice(0, 2).join(', '))}${cl.length > 2 ? '…' : ''} (incompatible)</span>` : ''}</span></button>`; }).join('');
   }
   $('#ocount').textContent = L.length + (L.length > 1 ? ' choix' : ' choix');
   $('#olist').innerHTML = html || '<p class="mut" style="padding:12px">Rien ne correspond à ta recherche.</p>';
@@ -601,9 +666,29 @@ async function saveAs(copy) {
   if (await putBuild({ id, name, gun: B.g.i, m: flat(B.t), ts: Date.now() })) { B.saved = id; B.name = name; syncSave(); update(); toast('Build « ' + name + ' » sauvegardé'); }
 }
 
+function syncPF() { $('#pfb').textContent = pfOn() ? 'Profil : niveau ' + PF.lvl : 'Mon profil'; }
+function openPF() {
+  if (!hasSrc()) { toast('Profil indisponible avec ces données : mets-les à jour'); return; }
+  opener = document.activeElement;
+  $('#pfOn').checked = PF.on; $('#pfLvl').value = PF.lvl; $('#pfBud').value = PF.budget || ''; $('#pfQ').checked = PF.quests;
+  $('#pfLL').innerHTML = PF_TR.filter(n => D.traders.includes(n)).map(n => { const t = D.traders.indexOf(n), mx = Math.min(4, Math.max(1, ((D.trLv && D.trLv[t]) || []).filter(z => z[0] >= 1).length)); return `<label>${esc(n)}<select class="btn" data-tr="${esc(n)}">${[1, 2, 3, 4].slice(0, mx).map(l => `<option value="${l}"${llOf(n) === l ? ' selected' : ''}>LL${l}</option>`).join('')}</select></label>`; }).join('');
+  $('#pf').hidden = false; $('#pfOn').focus();
+}
+function closePF() { $('#pf').hidden = true; if (opener && opener.isConnected) opener.focus(); }
+function pfChanged() {
+  PF.on = $('#pfOn').checked; PF.lvl = Math.max(1, Math.min(79, Math.round(+$('#pfLvl').value) || 1)); PF.budget = Math.max(0, Math.round(+$('#pfBud').value) || 0); PF.quests = $('#pfQ').checked;
+  for (const el of document.querySelectorAll('#pfLL select')) PF.ll[el.dataset.tr] = +el.value;
+  LS.set('tkb-pf', PF); syncPF(); REFC.clear(); update(); renderBuilds();
+}
 function bind() {
   $('#chg').addEventListener('click', openGuns);
+  $('#pfb').addEventListener('click', openPF); $('#pfX').addEventListener('click', closePF);
+  $('#pf').addEventListener('click', e => { if (e.target.id === 'pf') closePF(); });
+  $('#pfBody').addEventListener('change', pfChanged);
+  $('#hideE').checked = !!LS.get('tkb-hide', false);
+  $('#hideE').addEventListener('change', e => { LS.set('tkb-hide', e.target.checked); renderTree(); });
   $('#tree').addEventListener('click', e => {
+    const fo = e.target.closest('button[data-fold]'); if (fo) { const k = fo.dataset.fold; COLL.has(k) ? COLL.delete(k) : COLL.add(k); renderTree(); return; }
     const rm = e.target.closest('[data-rm]'); if (rm) { pushHist(); setMod(rm.dataset.rm.split('/'), null); update(); return; }
     const pk = e.target.closest('.pick'); if (pk) openMods(pk.dataset.path.split('/'));
   });
@@ -618,14 +703,15 @@ function bind() {
   $('#q').addEventListener('input', renderOv); $('#sort').addEventListener('change', renderOv);
   $('#ovX').addEventListener('click', closeOv);
   $('#ov').addEventListener('click', e => { if (e.target.id === 'ov') closeOv(); });
-  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#ov').hidden) closeOv(); });
+  document.addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (!$('#ov').hidden) closeOv(); else if (!$('#pf').hidden) closePF(); });
   $('#pre').addEventListener('change', e => {
     const v = e.target.value; e.target.value = ''; if (!v) return;
     pushHist(); const p = (PRE.get(B.g.ix) || []).find(x => x.i === v);
     B.t = v === '-' || !p ? { s: {} } : placePreset(B.g, p.it); B.pid = p && v !== '-' ? p.i : null; B.saved = null; B.name = ''; syncSave(); update();
   });
-  $('#optR').addEventListener('click', () => { pushHist(); optimize('r'); update(); toast('Recul minimum : ' + CUR.rv + ' / ' + CUR.rh + ' (ajoute ton optique ensuite)'); });
-  $('#optE').addEventListener('click', () => { pushHist(); optimize('e'); update(); toast('Ergonomie maximum : ' + fE(CUR.e)); });
+  const optMsg = (r, base) => toast(base + (r === 'budget' ? ' · dans ton budget de ' + rub(PF.budget) : r === 'over' ? ' · budget trop serré, voici le moins cher possible' : pfOn() ? ' · pièces accessibles à ton profil' : ''));
+  $('#optR').addEventListener('click', () => { pushHist(); const r = optimize('r'); update(); optMsg(r, 'Recul minimum : ' + CUR.rv + ' / ' + CUR.rh); });
+  $('#optE').addEventListener('click', () => { pushHist(); const r = optimize('e'); update(); optMsg(r, 'Ergonomie maximum : ' + fE(CUR.e)); });
   $('#undo').addEventListener('click', () => { if (!HIST.length) return; B.t = JSON.parse(HIST.pop()); update(); });
   for (const b of document.querySelectorAll('[data-mode]')) b.addEventListener('click', () => { S.mode = b.dataset.mode; LS.set('tkb-mode', S.mode); syncMode(); REFC.clear(); update(); renderBuilds(); });
   $('#src').addEventListener('change', e => { S.src = e.target.value; LS.set('tkb-src', S.src); REFC.clear(); update(); renderBuilds(); });
@@ -726,7 +812,7 @@ let bound = false, UPD = false;
 function applyData(d) {
   if (OV) closeOv();
   const cur = B ? { g: B.g.i, m: flat(B.t), name: B.name, saved: B.saved } : LS.get('tkb-cur', null);
-  prep(d); if (!bound) { bind(); bound = true; }
+  prep(d); if (!bound) { bind(); bound = true; } syncPF();
   $('#sub').textContent = `Builds d'armes pour Escape from Tarkov · ${GUNS.length} armes, ${IT.length - GUNS.length} pièces · données tarkov.dev du ${dateFr(D.updated)}`;
   const g = cur && BYID.get(cur.g);
   if (g && g.t === 'g' && g.slots.length) setBuild(g, unflat(Array.isArray(cur.m) ? cur.m : []), cur.name, cur.saved);
