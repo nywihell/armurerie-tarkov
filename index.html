@@ -19,7 +19,7 @@
    LAYOUT: bandeau d'outils, deux colonnes (arbre / fiche collante), builds et comparatif dessous ; empilé sous 900px */
 :root{color-scheme:dark;--bg:#10110e;--p1:#171813;--p2:#1f201a;--ln:#30312a;--ink:#e4dfca;--mut:#a09c88;--acc:#d2b978;--good:#93c47d;--bad:#ec7a64;--warn:#e3b04b;--hd:"Barlow Condensed","Arial Narrow",sans-serif}
 :root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
-*{box-sizing:border-box;min-width:0}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
 button,input,select{font:inherit;color:inherit}button{cursor:pointer}button:disabled{opacity:.45;cursor:default}
 :focus-visible{outline:2px solid var(--acc);outline-offset:2px}
@@ -173,12 +173,11 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--acc)}
 .dlg{width:min(780px,100%);max-height:92vh;display:flex;flex-direction:column;background:var(--p1);border:1px solid var(--ln);border-radius:6px}
 .dlg header{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 16px;border-bottom:1px solid var(--ln)}
 .dlg h3{font:600 24px/1.1 var(--hd);margin:0}
-.dtools{display:flex;gap:8px;padding:12px 16px 8px;flex-wrap:wrap}
+.dlg>*{flex:none}
+.dtools{display:flex;gap:8px;padding:12px 16px;flex-wrap:wrap;border-bottom:1px solid #26271f}
 .dtools input{flex:1 1 220px;min-height:44px;padding:0 12px;background:var(--bg);border:1px solid var(--ln);border-radius:4px;font-size:16px}
-.chips{display:flex;gap:6px;padding:0 16px 10px;overflow-x:auto}
-.chips button{flex:none;min-height:44px;padding:0 14px;border:1px solid var(--ln);background:var(--p2);border-radius:22px;font-size:14px}
-.chips button[aria-pressed=true]{background:var(--acc);color:#17160f;border-color:var(--acc)}
-.olist{overflow:auto;padding:0 8px 12px}
+.dtools select{flex:0 1 auto}
+.olist{flex:1 1 auto;min-height:0;overflow:auto;padding:4px 8px 12px}
 .opt{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;width:100%;text-align:left;padding:10px;border:0;border-bottom:1px solid #26271f;background:none;min-height:52px}
 .opt:hover,.opt:focus-visible{background:var(--p2)}
 .opt.on{box-shadow:inset 3px 0 0 var(--acc);background:#1c1d17}
@@ -194,8 +193,7 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--acc)}
 <div id="ov" hidden>
   <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="ovT">
     <header><div><h3 id="ovT">Choisir</h3><div class="k" id="ocount"></div></div><button type="button" class="btn" id="ovX" aria-label="Fermer">Fermer</button></header>
-    <div class="dtools"><input id="q" type="search" placeholder="Rechercher…" aria-label="Rechercher"><select id="sort" class="btn" aria-label="Trier par"></select></div>
-    <div class="chips" id="chips"></div>
+    <div class="dtools"><input id="q" type="search" placeholder="Rechercher…" aria-label="Rechercher"><select id="cat" class="btn" aria-label="Catégorie d'arme" hidden></select><select id="sort" class="btn" aria-label="Trier par"></select></div>
     <div class="olist" id="olist"></div>
   </div>
 </div>
@@ -449,14 +447,14 @@ function showOv(title, sorts) {
 function closeOv() { $('#ov').hidden = true; OV = null; if (opener && opener.isConnected) opener.focus(); }
 function openGuns() {
   OV = { kind: 'gun', cat: '' };
-  const cats = [...new Set(GUNS.map(catName))];
-  $('#chips').innerHTML = ['', ...cats].map(c => `<button type="button" data-cat="${esc(c)}" aria-pressed="${c === '' ? 'true' : 'false'}">${c ? esc(c) : 'Toutes'}</button>`).join('');
-  $('#chips').hidden = false;
+  const cats = [...new Set(GUNS.map(catName))].sort((a, b) => a.localeCompare(b, 'fr'));
+  $('#cat').innerHTML = '<option value="">Toutes les armes</option>' + cats.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('');
+  $('#cat').value = ''; $('#cat').hidden = false;
   showOv('Choisir une arme', [['n', 'nom'], ['rv', 'recul vertical'], ['e', 'ergonomie'], ['p', 'prix']]);
 }
 function openMods(path) {
   const info = parentInfo(path); if (!info.slot) return;
-  OV = { kind: 'mod', path, slot: info.slot }; $('#chips').hidden = true;
+  OV = { kind: 'mod', path, slot: info.slot }; $('#cat').hidden = true;
   showOv(info.slot.label + ' · ' + info.item.s, [['r', 'recul'], ['e', 'ergonomie'], ['p', 'prix'], ['w', 'poids'], ['n', 'nom']]);
 }
 const pv = x => { const p = priceOf(x); return p ? p.v : Infinity; };
@@ -565,7 +563,7 @@ function bind() {
     const gone = v === '-' ? [] : clearConflicts(path); closeOv(); update();
     if (gone.length) toast('Incompatible, retiré : ' + gone.join(', ') + ' (« Annuler » pour revenir)');
   });
-  $('#chips').addEventListener('click', e => { const c = e.target.closest('[data-cat]'); if (!c || !OV) return; OV.cat = c.dataset.cat; for (const b of $('#chips').children) b.setAttribute('aria-pressed', b === c ? 'true' : 'false'); renderOv(); });
+  $('#cat').addEventListener('change', e => { if (!OV) return; OV.cat = e.target.value; renderOv(); });
   $('#q').addEventListener('input', renderOv); $('#sort').addEventListener('change', renderOv);
   $('#ovX').addEventListener('click', closeOv);
   $('#ov').addEventListener('click', e => { if (e.target.id === 'ov') closeOv(); });
