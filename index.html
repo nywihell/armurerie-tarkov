@@ -104,7 +104,7 @@ button,input,select{font:inherit;color:inherit}button{cursor:pointer}button:disa
     <form id="saveF" class="card save" autocomplete="off">
       <label class="k" for="bname">Nom du build</label>
       <div class="row"><input id="bname" maxlength="60" placeholder="Mon build"><button class="btn pri" id="bsave">Sauvegarder</button></div>
-      <div class="row"><button type="button" class="btn" id="bnew" hidden>Enregistrer une copie</button><button type="button" class="btn" id="bcopy">Copier le code</button><button type="button" class="btn" id="bimp">Importer un code</button></div>
+      <div class="row"><button type="button" class="btn" id="bnew" hidden>Enregistrer une copie</button><button type="button" class="btn" id="bfiche">Fiche de montage</button><button type="button" class="btn" id="bcopy">Copier le code</button><button type="button" class="btn" id="bimp">Importer un code</button></div>
       <div class="row" id="impRow" hidden><input id="code" placeholder="Colle un code TKB1:…" aria-label="Code de build"><button type="button" class="btn" id="impGo">Charger</button></div>
     </form></div>
     <div class="blk"><h2 class="bt">Pièces montées</h2>
@@ -202,6 +202,13 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--acc)}
 .opt.wi{grid-template-columns:64px minmax(0,1fr) auto}.opt.wi .th{grid-row:1/4}.opt.wi .sub,.opt.wi .pvl{grid-column:2/-1}
 .opt .pvl{grid-column:1/-1;font-size:13px;color:var(--mut)}.opt .pvl b{color:var(--ink);font-weight:600}
 .opt.na{opacity:.5}.opt.na:hover{opacity:.8}
+#fi{position:fixed;inset:0;background:rgba(6,6,4,.75);display:flex;align-items:flex-start;justify-content:center;padding:4vh 10px;z-index:20}
+.row2{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}#fi header{flex-wrap:wrap}
+.dlg>.fib,.dlg>.pfb{flex:1 1 auto;min-height:0}.fib{padding:12px 16px 18px;display:grid;gap:12px;overflow:auto;align-content:start}
+.fr{display:grid;grid-template-columns:9em minmax(0,1fr) auto;gap:2px 12px;align-items:baseline;padding:7px 0 7px calc(var(--d)*18px);border-bottom:1px solid #26271f;font-size:14px}
+.fr .k{font-size:13px}.fr .src{text-align:right;color:#cbbf95;font-size:13px}.fr.g{font-weight:600}.fr.need{color:var(--warn)}
+#fiTxt{width:100%;min-height:200px;background:var(--bg);color:var(--ink);border:1px solid var(--ln);border-radius:4px;padding:10px;font:13px/1.5 ui-monospace,Consolas,monospace}
+@media(max-width:600px){.fr{grid-template-columns:minmax(0,1fr)}.fr .src{text-align:left}}
 #pf{position:fixed;inset:0;background:rgba(6,6,4,.75);display:flex;align-items:flex-start;justify-content:center;padding:4vh 10px;z-index:20}
 .pfb{padding:14px 16px 18px;display:grid;gap:12px;overflow:auto}
 .pfg{display:grid;gap:4px;font-size:14px}.pfg input{min-height:44px;padding:0 12px;background:var(--bg);border:1px solid var(--ln);border-radius:4px;font-size:16px;max-width:16em}
@@ -230,6 +237,16 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--acc)}
       <label class="chk"><input type="checkbox" id="pfQ"> J'ai fait les quêtes qui débloquent des offres chez les marchands</label>
       <div class="k">Niveau de fidélité chez chaque marchand</div>
       <div class="pfll" id="pfLL"></div>
+    </div>
+  </div>
+</div>
+<div id="fi" hidden>
+  <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="fiT">
+    <header><div><h3 id="fiT">Fiche de montage</h3><div class="k" id="fiSub"></div></div><div class="row2"><button type="button" class="btn pri" id="fiCopy">Copier la fiche</button><button type="button" class="btn" id="fiX">Fermer</button></div></header>
+    <div class="fib">
+      <p class="k" style="margin:0">Dans le jeu, ouvre l'éditeur de presets d'armes (Atelier niveau 1 requis), choisis l'arme et monte les pièces dans cet ordre. Enregistre le preset : tu pourras ensuite racheter les pièces manquantes et l'assembler en un clic.</p>
+      <div id="fiList"></div>
+      <textarea id="fiTxt" readonly hidden aria-label="Fiche au format texte"></textarea>
     </div>
   </div>
 </div>
@@ -674,6 +691,24 @@ async function saveAs(copy) {
   if (await putBuild({ id, name, gun: B.g.i, m: flat(B.t), ts: Date.now() })) { B.saved = id; B.name = name; syncSave(); update(); toast('Build « ' + name + ' » sauvegardé'); }
 }
 
+function ficheData() {
+  const s = CUR, incl = new Map();
+  for (const ix of (defPreset(B.g) || { it: [] }).it) incl.set(ix, (incl.get(ix) || 0) + 1);
+  const src = x => { const c = incl.get(x.ix) || 0; if (c) { incl.set(x.ix, c - 1); return "incluse avec l'arme"; } const p = priceOf(x); return p ? p.who + ' · ' + nf(p.v) + ' ₽' : whereShort(x) || 'sans prix'; };
+  const gp = priceOf(B.g), rows = [{ d: 0, lb: 'Arme', n: B.g.n, src: gp ? gp.who + ' · ' + nf(gp.v) + ' ₽' : whereShort(B.g) || 'sans prix', g: true }];
+  const rec = (n, it, d) => { for (const sl of it.slots) { const ch = n.s[sl.key], ci = ch && BYID.get(ch.id); if (ci) { rows.push({ d, lb: sl.label, n: ci.n, src: src(ci) }); rec(ch, ci, d + 1); } else if (sl.req) rows.push({ d, lb: sl.label, n: 'requis, vide', src: '', need: true }); } };
+  rec(B.t, B.g, 1);
+  const head = `${B.g.s}${B.name ? ' « ' + B.name + ' »' : ''} · recul ${s.rv} / ${s.rh} · ergo ${fE(s.e)} · ${nf(s.w, 2)} kg · ${nf(s.moa, 2)} MOA · coût ${nf(s.total)} ₽ (${S.mode === 'pve' ? 'PvE' : 'PvP'})`;
+  return { rows, head };
+}
+function openFiche() {
+  const { rows, head } = ficheData();
+  $('#fiSub').textContent = head;
+  $('#fiList').innerHTML = rows.map(r => `<div class="fr${r.g ? ' g' : ''}${r.need ? ' need' : ''}" style="--d:${r.d ? r.d - 1 : 0}"><span class="k">${esc(r.lb)}</span><span>${esc(r.n)}</span><span class="src">${esc(r.src)}</span></div>`).join('');
+  $('#fiTxt').value = ['Armurerie Tarkov · ' + head, ''].concat(rows.map(r => (r.d ? '  '.repeat(r.d - 1) + '- ' : '') + r.lb + ' : ' + r.n + (r.src ? ' — ' + r.src : ''))).join('\n');
+  $('#fiTxt').hidden = true; opener = document.activeElement; $('#fi').hidden = false; $('#fiCopy').focus();
+}
+function closeFiche() { $('#fi').hidden = true; if (opener && opener.isConnected) opener.focus(); }
 function syncPF() { $('#pfb').textContent = pfOn() ? 'Profil : niveau ' + PF.lvl : 'Mon profil'; }
 function openPF() {
   if (!hasSrc()) { toast('Profil indisponible avec ces données : mets-les à jour'); return; }
@@ -690,6 +725,9 @@ function pfChanged() {
 }
 function bind() {
   $('#chg').addEventListener('click', openGuns);
+  $('#bfiche').addEventListener('click', openFiche); $('#fiX').addEventListener('click', closeFiche);
+  $('#fi').addEventListener('click', e => { if (e.target.id === 'fi') closeFiche(); });
+  $('#fiCopy').addEventListener('click', async () => { const t = $('#fiTxt').value; try { await navigator.clipboard.writeText(t); toast('Fiche copiée : colle-la dans tes notes ou sur Discord'); } catch (e) { const a = $('#fiTxt'); a.hidden = false; a.focus(); a.select(); toast('Copie bloquée : la fiche est sélectionnée, copie-la à la main'); } });
   $('#pfb').addEventListener('click', openPF); $('#pfX').addEventListener('click', closePF);
   $('#pf').addEventListener('click', e => { if (e.target.id === 'pf') closePF(); });
   $('#pfBody').addEventListener('change', pfChanged);
@@ -711,7 +749,7 @@ function bind() {
   $('#q').addEventListener('input', renderOv); $('#sort').addEventListener('change', renderOv);
   $('#ovX').addEventListener('click', closeOv);
   $('#ov').addEventListener('click', e => { if (e.target.id === 'ov') closeOv(); });
-  document.addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (!$('#ov').hidden) closeOv(); else if (!$('#pf').hidden) closePF(); });
+  document.addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (!$('#ov').hidden) closeOv(); else if (!$('#pf').hidden) closePF(); else if (!$('#fi').hidden) closeFiche(); });
   $('#pre').addEventListener('change', e => {
     const v = e.target.value; e.target.value = ''; if (!v) return;
     pushHist(); const p = (PRE.get(B.g.ix) || []).find(x => x.i === v);
